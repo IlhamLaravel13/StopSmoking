@@ -25,11 +25,9 @@ class ArticleController extends Controller
         ]);
     }
 
-    public function show($slug): JsonResponse
+    public function show($id): JsonResponse
     {
-        $article = Article::where('slug', $slug)
-            ->where('is_published', true)
-            ->firstOrFail();
+        $article = Article::findOrFail($id);
 
         return response()->json([
             'data' => $article,

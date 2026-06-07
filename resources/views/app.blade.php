@@ -168,6 +168,8 @@
             case 'register': return renderRegister();
             case 'dashboard': return renderDashboard();
             case 'statistics': return renderStatistics();
+            case 'cigarette': return renderCigaretteManagement();
+            case 'journey': return renderJourney();
             case 'articles': return renderArticles();
             case 'detection': return renderDetection();
             case 'profile': return renderProfile();
@@ -182,6 +184,11 @@
 
     function afterRender() {
         if (appState.page === 'articles') loadArticles();
+        if (appState.page === 'dashboard') loadDashboardStats();
+        if (appState.page === 'statistics') loadStatisticsData();
+        if (appState.page === 'cigarette') loadCigaretteData();
+        if (appState.page === 'detection') loadDetectionHistory();
+        if (appState.page === 'journey') loadJourneyData();
     }
 
     // ============================================================
@@ -446,11 +453,11 @@
                     <form id="login-form" onsubmit="handleLogin(event)" class="space-y-5">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
-                            <input type="email" name="email" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition text-gray-900" placeholder="nama@email.com">
+                            <input type="email" id="login-email" name="email" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition text-gray-900" placeholder="nama@email.com">
                         </div>
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
-                            <input type="password" name="password" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition text-gray-900" placeholder="••••••••">
+                            <input type="password" id="login-password" name="password" required class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition text-gray-900" placeholder="••••••••">
                         </div>
                         <div class="flex items-center justify-between">
                             <label class="flex items-center gap-2">
@@ -551,6 +558,8 @@
         const items = [
             { page: 'dashboard', label: 'Dashboard', icon: '📊' },
             { page: 'statistics', label: 'Statistik', icon: '📈' },
+            { page: 'cigarette', label: 'Manajemen Rokok', icon: '🚬' },
+            { page: 'journey', label: 'Perjalanan Berhenti', icon: '🎯' },
             { page: 'articles', label: 'Artikel', icon: '📚' },
             { page: 'detection', label: 'Deteksi', icon: '🎥' },
             { page: 'profile', label: 'Profil', icon: '👤' },
@@ -619,28 +628,106 @@
             <div class="grid lg:grid-cols-4 gap-6 mb-8">
                 <div class="lg:col-span-1 bg-gradient-to-br from-red-600 to-red-800 rounded-2xl p-6 text-white">
                     <div class="text-center">
-                        <div class="text-5xl font-bold mb-2">${appState.healthScore}</div>
+                        <div id="dash-healthscore" class="text-5xl font-bold mb-2">--</div>
                         <div class="text-red-200 text-sm">Health Score</div>
-                        <div class="mt-4 w-full bg-white/20 rounded-full h-2"><div class="bg-white rounded-full h-2 transition-all" style="width:${appState.healthScore}%"></div></div>
-                        <div class="mt-2 text-xs text-red-200">${appState.healthScore > 70 ? 'Baik' : appState.healthScore > 40 ? 'Sedang' : 'Buruk'}</div>
+                        <div class="mt-4 w-full bg-white/20 rounded-full h-2"><div id="dash-healthbar" class="bg-white rounded-full h-2 transition-all" style="width:0%"></div></div>
+                        <div id="dash-healthlabel" class="mt-2 text-xs text-red-200">Memuat...</div>
                     </div>
                 </div>
-                <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm card-hover"><div class="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-xl mb-4">📊</div><div class="text-3xl font-bold text-secondary-900">0</div><div class="text-gray-500 text-sm mt-1">Deteksi Hari Ini</div></div>
-                <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm card-hover"><div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mb-4">📈</div><div class="text-3xl font-bold text-secondary-900">0</div><div class="text-gray-500 text-sm mt-1">Minggu Ini</div></div>
-                <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm card-hover"><div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl mb-4">📉</div><div class="text-3xl font-bold text-secondary-900">0</div><div class="text-gray-500 text-sm mt-1">Bulan Ini</div></div>
+                <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm card-hover"><div class="w-12 h-12 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-xl mb-4">📊</div><div id="dash-today" class="text-3xl font-bold text-secondary-900">--</div><div class="text-gray-500 text-sm mt-1">Deteksi Hari Ini</div></div>
+                <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm card-hover"><div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mb-4">📈</div><div id="dash-week" class="text-3xl font-bold text-secondary-900">--</div><div class="text-gray-500 text-sm mt-1">Minggu Ini</div></div>
+                <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm card-hover"><div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl mb-4">📉</div><div id="dash-month" class="text-3xl font-bold text-secondary-900">--</div><div class="text-gray-500 text-sm mt-1">Bulan Ini</div></div>
             </div>
             <div class="grid lg:grid-cols-2 gap-6">
                 <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
                     <h3 class="text-lg font-semibold text-secondary-900 mb-4">Aktivitas 7 Hari</h3>
-                    <div class="flex items-end justify-between h-40 gap-2">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(d => `<div class="flex-1 flex flex-col items-center gap-2"><div class="w-full rounded-lg bg-gradient-to-t from-red-500 to-red-300" style="height:${Math.random()*80+20}px"></div><span class="text-xs text-gray-500">${d}</span></div>`).join('')}</div>
+                    <div id="dash-week-chart" class="flex items-end justify-between h-40 gap-2"><div class="w-full text-center text-gray-400 text-sm">Memuat...</div></div>
                 </div>
                 <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-                    <h3 class="text-lg font-semibold text-secondary-900 mb-4">Tip Hari Ini</h3>
-                    <div class="glass-card rounded-2xl p-6"><div class="text-3xl mb-3">💡</div><p class="text-gray-300 leading-relaxed">"Setiap rokok yang tidak kamu hisap hari ini adalah satu langkah lebih dekat menuju paru-paru yang sehat."</p></div>
-                    <div class="mt-6"><h4 class="text-sm font-semibold text-secondary-900 mb-3">Deteksi Terakhir</h4><div class="text-center py-6 text-gray-500"><div class="text-4xl mb-2">📋</div><p class="text-sm">Belum ada data deteksi</p></div></div>
+                    <h3 class="text-lg font-semibold text-secondary-900 mb-4">Aktivitas Hari Ini</h3>
+                    <div id="dash-today-activity" class="max-h-56 overflow-y-auto"><div class="text-center py-4 text-gray-500 text-sm">Memuat...</div></div>
                 </div>
             </div>
+            <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm mt-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-secondary-900">Ringkasan Pengeluaran</h3>
+                    <a href="#" onclick="navigate('cigarette');return false" class="text-sm text-red-500 font-medium hover:text-red-700">Kelola →</a>
+                </div>
+                <div id="dash-spending" class="text-center py-4"><div class="text-4xl mb-2">💰</div><p class="text-gray-500 text-sm">Memuat...</p></div>
+            </div>
         `);
+    }
+
+    async function loadDashboardStats() {
+        try {
+            const [dash, today, weekly, detections] = await Promise.all([
+                api('/statistics/dashboard'),
+                api('/stats/today'),
+                api('/stats/weekly'),
+                api('/detections?per_page=50'),
+            ]);
+
+            const dd = dash.data?.data || {};
+            const td = today.data?.data || {};
+            const wk = weekly.data?.data || [];
+
+            // Health score
+            const hs = dd.health_score || 85;
+            document.getElementById('dash-healthscore').textContent = hs;
+            document.getElementById('dash-healthbar').style.width = hs + '%';
+            document.getElementById('dash-healthlabel').textContent = hs > 70 ? 'Baik' : hs > 40 ? 'Sedang' : 'Buruk';
+
+            // Counts
+            document.getElementById('dash-today').textContent = td.count || dd.total_detections || 0;
+            document.getElementById('dash-week').textContent = dd.weekly_detections || 0;
+            document.getElementById('dash-month').textContent = dd.monthly_detections || 0;
+
+            // Spending
+            const spend = dd.estimated_spending || 0;
+            document.getElementById('dash-spending').innerHTML = '<div class="text-3xl font-bold text-secondary-900">Rp ' + spend.toLocaleString('id-ID') + '</div><div class="text-gray-500 text-sm mt-1">Estimasi total pengeluaran rokok</div>';
+
+            // Weekly chart
+            const dayNames = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+            const bars = Array.from({length:7}, (_,i) => {
+                const dayLabel = dayNames[i];
+                const dayData = wk.find(d => {
+                    const date = new Date(d.date + 'T00:00:00');
+                    return date.getDay() === i;
+                });
+                const count = dayData ? (dayData.count || dayData.total || 0) : 0;
+                const h = Math.max(8, count * 25);
+                return '<div class="flex-1 flex flex-col items-center gap-2"><div class="w-full rounded-lg bg-gradient-to-t from-red-500 to-red-300" style="height:' + h + 'px"></div><span class="text-xs text-gray-500">' + dayLabel + '</span></div>';
+            });
+            document.getElementById('dash-week-chart').innerHTML = bars.join('');
+
+            // Today activity
+            const todayAct = document.getElementById('dash-today-activity');
+            if (todayAct && wk.length > 0) {
+                const todayStr = new Date().toISOString().slice(0,10);
+                const todayData = wk.find(d => d.date === todayStr);
+                const todayCount = todayData ? (todayData.count || todayData.total || 0) : 0;
+                if (todayCount > 0) {
+                    const todayItems = detections?.filter ? detections.filter(d => {
+                        const dt = new Date(d.detected_at).toISOString().slice(0,10);
+                        return dt === todayStr;
+                    }) : [];
+                    if (todayItems.length > 0) {
+                        todayAct.innerHTML = todayItems.slice(0, 15).map(d => {
+                            const icon = d.detected_object === 'rokok' ? '🚭' : (d.detected_object === 'waspada' ? '⚠️' : '✅');
+                            const color = d.detected_object === 'rokok' ? 'text-red-600' : (d.detected_object === 'waspada' ? 'text-amber-600' : 'text-green-600');
+                            const label = d.detected_object === 'rokok' ? 'Merokok' : (d.detected_object === 'waspada' ? 'Waspada' : 'Aman');
+                            const t = new Date(d.detected_at).toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+                            return '<div class="flex items-center gap-2 py-1.5 border-b border-gray-50 last:border-0"><span>' + icon + '</span><span class="text-sm ' + color + ' font-medium">' + label + '</span><span class="text-xs text-gray-400 ml-auto">' + t + '</span></div>';
+                        }).join('');
+                        return;
+                    }
+                }
+                todayAct.innerHTML = '<div class="text-center py-4 text-gray-500 text-sm">Belum ada aktivitas hari ini</div>';
+            }
+        } catch(e) {
+            console.warn(e);
+            document.getElementById('dash-healthscore').textContent = '--';
+        }
     }
 
     // ============================================================
@@ -653,18 +740,185 @@
             <div class="grid lg:grid-cols-2 gap-6">
                 <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
                     <h3 class="text-lg font-semibold text-secondary-900 mb-4">Grafik Mingguan</h3>
-                    <div class="flex items-end justify-between h-48 gap-2">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(d => `<div class="flex-1 flex flex-col items-center gap-2"><div class="w-full rounded-lg bg-gradient-to-t from-red-500 to-red-300" style="height:${Math.random()*100+30}px"></div><span class="text-xs text-gray-500">${d}</span></div>`).join('')}</div>
+                    <div id="stats-week-chart" class="flex items-end justify-between h-48 gap-2"><div class="w-full text-center text-gray-400 text-sm">Memuat...</div></div>
                 </div>
                 <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-                    <h3 class="text-lg font-semibold text-secondary-900 mb-4">Distribusi Deteksi</h3>
-                    <div class="space-y-4 mt-8">
-                        <div><div class="flex justify-between text-sm mb-1"><span class="text-gray-600">Rokok</span><span class="font-semibold text-secondary-900">65%</span></div><div class="w-full bg-gray-100 rounded-full h-2.5"><div class="bg-red-500 rounded-full h-2.5" style="width:65%"></div></div></div>
-                        <div><div class="flex justify-between text-sm mb-1"><span class="text-gray-600">Asap</span><span class="font-semibold text-secondary-900">25%</span></div><div class="w-full bg-gray-100 rounded-full h-2.5"><div class="bg-amber-500 rounded-full h-2.5" style="width:25%"></div></div></div>
-                        <div><div class="flex justify-between text-sm mb-1"><span class="text-gray-600">Korek Api</span><span class="font-semibold text-secondary-900">10%</span></div><div class="w-full bg-gray-100 rounded-full h-2.5"><div class="bg-blue-500 rounded-full h-2.5" style="width:10%"></div></div></div>
-                    </div>
+                    <h3 class="text-lg font-semibold text-secondary-900 mb-4">Statistik Bulanan</h3>
+                    <div id="stats-monthly" class="text-center py-8 text-gray-500"><div class="text-4xl mb-2">📊</div><p class="text-sm">Memuat...</p></div>
                 </div>
             </div>
         `);
+    }
+
+    async function loadStatisticsData() {
+        try {
+            const [weekly, monthly, dash] = await Promise.all([
+                api('/statistics/weekly'),
+                api('/statistics/monthly'),
+                api('/statistics/dashboard'),
+            ]);
+
+            const wk = weekly.data?.data || [];
+            const mo = monthly.data?.data || [];
+            const dd = dash.data?.data || {};
+
+            // Weekly chart
+            const dayNames = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+            const bars = Array.from({length:7}, (_,i) => {
+                const dayData = wk.find(d => { const dt = new Date(d.date+'T00:00:00'); return dt.getDay() === i; });
+                const count = dayData ? (dayData.count || dayData.total || 0) : 0;
+                const h = Math.max(10, count * 30);
+                return '<div class="flex-1 flex flex-col items-center gap-2"><div class="w-full rounded-lg bg-gradient-to-t from-red-500 to-red-300" style="height:' + h + 'px"></div><span class="text-xs text-gray-500">' + dayNames[i] + '</span><span class="text-xs font-semibold text-secondary-900">' + count + '</span></div>';
+            });
+            document.getElementById('stats-week-chart').innerHTML = bars.join('');
+
+            // Monthly summary
+            const totalMonth = mo.reduce((s,d) => s + (d.count || d.total || 0), 0);
+            const totalWeek = wk.reduce((s,d) => s + (d.count || d.total || 0), 0);
+            const totalAll = dd.total_detections || 0;
+            document.getElementById('stats-monthly').innerHTML = `
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="p-4 bg-red-50 rounded-xl"><div class="text-2xl font-bold text-red-600">${totalWeek}</div><div class="text-xs text-gray-500 mt-1">Minggu Ini</div></div>
+                    <div class="p-4 bg-amber-50 rounded-xl"><div class="text-2xl font-bold text-amber-600">${totalMonth}</div><div class="text-xs text-gray-500 mt-1">Bulan Ini</div></div>
+                    <div class="p-4 bg-blue-50 rounded-xl"><div class="text-2xl font-bold text-blue-600">${totalAll}</div><div class="text-xs text-gray-500 mt-1">Total</div></div>
+                </div>
+                <div class="mt-6 p-4 bg-gray-50 rounded-xl"><div class="text-sm text-gray-600">Estimasi pengeluaran: <strong class="text-secondary-900">Rp ${(dd.estimated_spending || 0).toLocaleString('id-ID')}</strong></div></div>
+            `;
+        } catch {}
+    }
+
+    // ============================================================
+    // CIGARETTE MANAGEMENT (Budget & Expense)
+    // ============================================================
+    function renderCigaretteManagement() {
+        if (!appState.isAuthenticated) { navigate('login'); return ''; }
+        return getDashboardShell(`
+            <div class="flex justify-between items-center mb-8"><h1 class="text-3xl font-bold text-secondary-900">Manajemen Rokok</h1></div>
+            <div class="grid lg:grid-cols-3 gap-6 mb-8">
+                <div class="bg-gradient-to-br from-red-600 to-red-800 rounded-2xl p-6 text-white card-hover">
+                    <div class="text-3xl mb-2">🚬</div>
+                    <div id="cig-total-sticks" class="text-4xl font-bold mb-1">--</div>
+                    <div class="text-red-200 text-sm">Total Rokok</div>
+                </div>
+                <div class="bg-gradient-to-br from-amber-500 to-amber-700 rounded-2xl p-6 text-white card-hover">
+                    <div class="text-3xl mb-2">💰</div>
+                    <div id="cig-total-spend" class="text-4xl font-bold mb-1">--</div>
+                    <div class="text-amber-200 text-sm">Total Pengeluaran</div>
+                </div>
+                <div class="bg-gradient-to-br from-blue-600 to-blue-800 rounded-2xl p-6 text-white card-hover">
+                    <div class="text-3xl mb-2">📅</div>
+                    <div id="cig-today-sticks" class="text-4xl font-bold mb-1">--</div>
+                    <div class="text-blue-200 text-sm">Hari Ini</div>
+                </div>
+            </div>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+                    <h3 class="text-lg font-semibold text-secondary-900 mb-4">Anggaran Bulanan</h3>
+                    <div id="cig-budget-section" class="text-center py-8 text-gray-500"><div class="text-4xl mb-2">📋</div><p class="text-sm">Memuat...</p></div>
+                </div>
+                <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+                    <h3 class="text-lg font-semibold text-secondary-900 mb-4">Pengaturan Harga</h3>
+                    <form id="cig-settings-form" onsubmit="saveCigaretteSettings(event)" class="space-y-4">
+                        <div><label class="block text-sm font-medium text-gray-700 mb-1">Harga per Bungkus (Rp)</label><input type="number" id="cig-price" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition" placeholder="36000"></div>
+                        <div><label class="block text-sm font-medium text-gray-700 mb-1">Isi per Bungkus (batang)</label><input type="number" id="cig-per-pack" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition" placeholder="12"></div>
+                        <div><label class="block text-sm font-medium text-gray-700 mb-1">Anggaran Bulanan (Rp)</label><input type="number" id="cig-budget" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition" placeholder="500000"></div>
+                        <button type="submit" class="btn-primary px-6 py-3 rounded-xl text-white font-semibold w-full">Simpan Pengaturan</button>
+                    </form>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm mt-6">
+                <h3 class="text-lg font-semibold text-secondary-900 mb-4">Riwayat Deteksi (7 Hari Terakhir)</h3>
+                <div id="cig-history" class="text-center py-8 text-gray-500"><div class="text-4xl mb-2">📊</div><p class="text-sm">Memuat...</p></div>
+            </div>
+        `);
+    }
+
+    async function loadCigaretteData() {
+        try {
+            const [dashRes, weeklyRes, profileRes, detectionsRes] = await Promise.all([
+                api('/statistics/dashboard'),
+                api('/stats/weekly'),
+                api('/profile'),
+                api('/detections?per_page=50'),
+            ]);
+
+            const dash = dashRes.data?.data || {};
+            const weekly = weeklyRes.data?.data || [];
+            const profile = profileRes.data?.data || {};
+            const detections = detectionsRes.data?.data || [];
+
+            // Count only 'rokok' detections
+            const totalRokok = dash.total_detections || detections.filter(d => d.detected_object === 'rokok').length;
+            const todayRokok = detections.filter(d => {
+                if (d.detected_object !== 'rokok') return false;
+                const t = new Date(d.detected_at);
+                const n = new Date();
+                return t.toDateString() === n.toDateString();
+            }).length;
+
+            const pricePerPack = parseFloat(profile.cigarette_price_per_pack) || 36000;
+            const sticksPerPack = parseInt(profile.cigarettes_per_pack) || 12;
+            const monthlyBudget = parseFloat(profile.monthly_budget) || 500000;
+            const costPerStick = pricePerPack / sticksPerPack;
+            const totalSpend = totalRokok * costPerStick;
+            const todaySpend = todayRokok * costPerStick;
+
+            // Fill stats
+            document.getElementById('cig-total-sticks').textContent = totalRokok.toLocaleString('id-ID');
+            document.getElementById('cig-total-spend').textContent = 'Rp ' + totalSpend.toLocaleString('id-ID');
+            document.getElementById('cig-today-sticks').textContent = todayRokok;
+
+            // Fill settings form
+            document.getElementById('cig-price').value = pricePerPack;
+            document.getElementById('cig-per-pack').value = sticksPerPack;
+            document.getElementById('cig-budget').value = monthlyBudget;
+
+            // Budget progress
+            const budgetPct = Math.min(100, (totalSpend / monthlyBudget) * 100);
+            const budgetColor = budgetPct > 90 ? '#EF4444' : budgetPct > 60 ? '#F59E0B' : '#22C55E';
+            const projectedMonthly = (totalSpend / (new Date().getDate() || 1)) * 30;
+            document.getElementById('cig-budget-section').innerHTML = `
+                <div class="mb-4"><div class="flex justify-between text-sm mb-1"><span>Terpakai</span><span>Rp ${totalSpend.toLocaleString('id-ID')} / Rp ${monthlyBudget.toLocaleString('id-ID')}</span></div><div class="w-full bg-gray-100 rounded-full h-3"><div class="rounded-full h-3 transition-all" style="width:${budgetPct}%;background:${budgetColor}"></div></div><div class="text-xs text-gray-500 mt-1">${Math.round(budgetPct)}% dari anggaran bulanan</div></div>
+                <div class="grid grid-cols-2 gap-3 mt-4">
+                    <div class="p-3 bg-gray-50 rounded-xl"><div class="text-xs text-gray-500">Per batang</div><div class="text-sm font-bold text-secondary-900">Rp ${Math.round(costPerStick).toLocaleString('id-ID')}</div></div>
+                    <div class="p-3 bg-gray-50 rounded-xl"><div class="text-xs text-gray-500">Proyeksi bulan ini</div><div class="text-sm font-bold ${projectedMonthly > monthlyBudget ? 'text-red-600' : 'text-green-600'}">Rp ${Math.round(projectedMonthly).toLocaleString('id-ID')}</div></div>
+                </div>
+            `;
+
+            // History table
+            if (weekly.length === 0) {
+                document.getElementById('cig-history').innerHTML = '<div class="text-center py-8 text-gray-500"><div class="text-4xl mb-2">📊</div><p class="text-sm">Belum ada data deteksi minggu ini</p></div>';
+            } else {
+                const rows = weekly.map(d => {
+                    const date = new Date(d.date + 'T00:00:00');
+                    const dayName = date.toLocaleDateString('id-ID', { weekday: 'long' });
+                    const count = d.count || d.total || 0;
+                    const spend = count * costPerStick;
+                    return '<tr class="border-b border-gray-50"><td class="p-3 text-sm text-gray-800">' + dayName + '</td><td class="p-3 text-sm text-gray-600">' + date.toLocaleDateString('id-ID') + '</td><td class="p-3 text-sm font-semibold text-secondary-900">' + count + '</td><td class="p-3 text-sm text-gray-600">Rp ' + Math.round(spend).toLocaleString('id-ID') + '</td></tr>';
+                }).join('');
+                document.getElementById('cig-history').innerHTML = '<div class="overflow-x-auto"><table class="w-full"><thead><tr class="border-b border-gray-100"><th class="text-left p-3 text-sm font-semibold text-gray-600">Hari</th><th class="text-left p-3 text-sm font-semibold text-gray-600">Tanggal</th><th class="text-left p-3 text-sm font-semibold text-gray-600">Batang</th><th class="text-left p-3 text-sm font-semibold text-gray-600">Biaya</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+            }
+        } catch { }
+    }
+
+    async function saveCigaretteSettings(e) {
+        e.preventDefault();
+        try {
+            const price = document.getElementById('cig-price').value;
+            const sticks = document.getElementById('cig-per-pack').value;
+            const budget = document.getElementById('cig-budget').value;
+            await api('/profile', {
+                method: 'PUT',
+                body: {
+                    cigarette_price_per_pack: parseFloat(price) || 36000,
+                    cigarettes_per_pack: parseInt(sticks) || 12,
+                    monthly_budget: parseFloat(budget) || 500000,
+                }
+            });
+            loadCigaretteData();
+        } catch (err) {
+            alert('Gagal menyimpan: ' + err.message);
+        }
     }
 
     // ============================================================
@@ -682,10 +936,20 @@
         `);
     }
 
+    function getHealthLink(category) {
+        const links = {
+            'bahaya_rokok': 'https://www.halodoc.com/artikel/ini-bahaya-merokok-bagi-kesehatan-tubuh',
+            'cara_berhenti': 'https://www.alodokter.com/berhenti-merokok',
+            'dampak_asap': 'https://www.halodoc.com/artikel/bahaya-asap-rokok-bagi-perokok-pasif',
+            'kisah_mantan': 'https://hellosehat.com/berhenti-merokok/kisah-sukses-berhenti-merokok/',
+            'kesehatan_paru': 'https://www.alodokter.com/penyakit-paru-obstruktif-kronis',
+        };
+        return links[category] || 'https://www.halodoc.com/';
+    }
+
     async function loadArticles() {
         try {
             const res = await api('/articles');
-            // Laravel pagination: res.data = { data: [...], total: 5, ... }
             const list = res.data?.data || res.data || res || [];
             const articles = Array.isArray(list) ? list : [];
             const grid = document.getElementById('articles-grid');
@@ -695,12 +959,16 @@
                 return;
             }
             grid.innerHTML = articles.map(a => `
-                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden card-hover">
-                    <div class="h-48 bg-gradient-to-br from-red-100 to-amber-50 flex items-center justify-center"><span class="text-6xl">📄</span></div>
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden card-hover cursor-pointer" onclick="showArticleModal(${a.id})">
+                    <div class="h-48 overflow-hidden bg-gradient-to-br from-red-100 to-amber-50">${a.image_path ? '<img src="' + a.image_path.replace(/&/g,'&amp;') + '" alt="' + a.title + '" class="w-full h-full object-cover" loading="lazy">' : '<div class="w-full h-full flex items-center justify-center"><span class="text-6xl">📄</span></div>'}</div>
                     <div class="p-5">
                         <span class="text-xs font-semibold text-red-500 uppercase tracking-wider">${(a.category || '').replace(/_/g, ' ')}</span>
                         <h3 class="text-lg font-semibold text-secondary-900 mt-1 mb-2">${a.title}</h3>
                         <p class="text-gray-500 text-sm leading-relaxed">${a.excerpt || ''}</p>
+                        <div class="flex items-center justify-between mt-4 pt-4 border-t border-gray-100">
+                            <span class="text-xs text-gray-400">${a.author || 'SmokeGuard'}</span>
+                            <span class="text-xs text-red-500 font-medium">Baca selengkapnya →</span>
+                        </div>
                     </div>
                 </div>
             `).join('');
@@ -710,10 +978,236 @@
         }
     }
 
+    async function showArticleModal(id) {
+        const existing = document.getElementById('article-modal');
+        if (existing) existing.remove();
+
+        let title = 'Artikel', cat = '', fullContent = 'Memuat...', imgSrc = null, catKey = '';
+        try {
+            const res = await api('/articles/' + id);
+            const a = res.data;
+            if (a) {
+                title = a.title;
+                cat = (a.category || '').replace(/_/g, ' ');
+                fullContent = a.content || a.excerpt || '';
+                imgSrc = a.image_path || null;
+                catKey = a.category || '';
+            }
+        } catch {
+            fullContent = 'Gagal memuat artikel.';
+        }
+
+        const healthUrl = getHealthLink(catKey);
+
+        const modal = document.createElement('div');
+        modal.id = 'article-modal';
+        modal.className = 'fixed inset-0 z-50 modal-overlay flex items-center justify-center p-4';
+        modal.innerHTML = `
+            <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl slide-up" onclick="event.stopPropagation()">
+                <div class="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+                    <h2 class="text-xl font-bold text-secondary-900">${title}</h2>
+                    <button onclick="document.getElementById('article-modal').remove()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200">&times;</button>
+                </div>
+                ${imgSrc ? '<div class="w-full h-56 overflow-hidden bg-gradient-to-br from-red-100 to-amber-50"><img src="' + imgSrc + '" alt="' + title + '" class="w-full h-full object-cover"></div>' : ''}
+                <div class="p-6">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-600 mb-4">${cat}</span>
+                    <div class="text-gray-700 leading-relaxed whitespace-pre-line mb-6">${fullContent}</div>
+                    <a href="${healthUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold btn-primary">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                        Sumber Edukasi Kesehatan
+                    </a>
+                </div>
+            </div>
+        `;
+        modal.onclick = () => modal.remove();
+        document.body.appendChild(modal);
+    }
+
     function filterArticles(idx) {
         document.querySelectorAll('[onclick*="filterArticles"]').forEach((b, i) => {
             b.className = 'px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all ' + (i === idx ? 'bg-red-500 text-white' : 'bg-white text-gray-600 hover:bg-gray-50 border border-gray-200');
         });
+    }
+
+    async function loadDetectionHistory() {
+        try {
+            const res = await api('/detections?per_page=30');
+            const list = res.data?.data || [];
+            const el = document.getElementById('detections-list');
+            const badge = document.getElementById('detect-count-badge');
+            if (!el) return;
+
+            const today = new Date().toDateString();
+            const todayCount = list.filter(d => new Date(d.detected_at).toDateString() === today).length;
+            if (badge) badge.textContent = todayCount + ' hari ini';
+
+            if (list.length === 0) {
+                el.innerHTML = '<div class="text-center py-8 text-gray-500"><div class="text-4xl mb-2">📋</div><p class="text-sm">Belum ada data deteksi</p></div>';
+                return;
+            }
+
+            const rokokCount = list.filter(d => d.detected_object === 'rokok').length;
+            const amanCount = list.filter(d => d.detected_object === 'aman').length;
+
+            el.innerHTML = `
+                <div class="flex gap-2 mb-4 text-xs">
+                    <span class="bg-red-50 text-red-600 px-3 py-1 rounded-full font-medium">Merokok ${rokokCount}</span>
+                    <span class="bg-green-50 text-green-600 px-3 py-1 rounded-full font-medium">Aman ${amanCount}</span>
+                    <span class="bg-gray-100 text-gray-600 px-3 py-1 rounded-full font-medium">Total ${list.length}</span>
+                </div>
+                <div class="space-y-1.5 max-h-72 overflow-y-auto">${list.slice(0, 30).map(d => {
+                    const isRokok = d.detected_object === 'rokok';
+                    const isWaspada = d.detected_object === 'waspada';
+                    const t = new Date(d.detected_at).toLocaleTimeString('id-ID', { hour:'2-digit', minute:'2-digit' });
+                    const dateStr = new Date(d.detected_at).toLocaleDateString('id-ID', { weekday:'short', day:'numeric', month:'short' });
+                    const icon = isRokok ? '🚭' : (isWaspada ? '⚠️' : '✅');
+                    const bg = isRokok ? 'bg-red-50' : (isWaspada ? 'bg-amber-50' : 'bg-green-50');
+                    const color = isRokok ? 'text-red-600' : (isWaspada ? 'text-amber-600' : 'text-green-600');
+                    const label = isRokok ? 'Merokok' : (isWaspada ? 'Waspada' : 'Aman');
+                    return '<div class="flex items-center gap-2.5 p-2.5 rounded-xl ' + bg + '"><span>' + icon + '</span><div class="flex-1 min-w-0"><div class="text-sm font-medium ' + color + '">' + label + '</div><div class="text-xs text-gray-400 truncate">' + dateStr + ' ' + t + (d.confidence > 0 ? ' · ' + d.confidence + '%' : '') + '</div></div></div>';
+                }).join('')}</div>
+            `;
+        } catch {}
+    }
+
+    // ============================================================
+    // JOURNEY (Perjalanan Berhenti Merokok)
+    // ============================================================
+    function renderJourney() {
+        if (!appState.isAuthenticated) { navigate('login'); return ''; }
+        const qd = localStorage.getItem('smokeguard_quit_date');
+        const hasQuitDate = !!qd;
+        return getDashboardShell(`
+            <div class="flex justify-between items-center mb-8"><h1 class="text-3xl font-bold text-secondary-900">Perjalanan Berhenti</h1></div>
+            <div class="grid lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-gradient-to-br from-green-500 to-emerald-700 rounded-2xl p-6 text-white card-hover text-center">
+                    <div class="text-3xl mb-1">⏱️</div>
+                    <div id="jrn-free-time" class="text-3xl font-bold mb-1">--</div>
+                    <div class="text-green-200 text-xs">Bebas Rokok</div>
+                </div>
+                <div class="bg-gradient-to-br from-blue-500 to-indigo-700 rounded-2xl p-6 text-white card-hover text-center">
+                    <div class="text-3xl mb-1">💰</div>
+                    <div id="jrn-money-saved" class="text-3xl font-bold mb-1">--</div>
+                    <div class="text-blue-200 text-xs">Uang Dihemat</div>
+                </div>
+                <div class="bg-gradient-to-br from-amber-500 to-orange-700 rounded-2xl p-6 text-white card-hover text-center">
+                    <div class="text-3xl mb-1">🚬</div>
+                    <div id="jrn-sticks-avoided" class="text-3xl font-bold mb-1">--</div>
+                    <div class="text-amber-200 text-xs">Rokok Tidak Dihisap</div>
+                </div>
+                <div class="bg-gradient-to-br from-purple-500 to-violet-700 rounded-2xl p-6 text-white card-hover text-center">
+                    <div class="text-3xl mb-1">❤️</div>
+                    <div id="jrn-health" class="text-sm font-bold mb-1">--</div>
+                    <div class="text-purple-200 text-xs">Pemulihan</div>
+                </div>
+            </div>
+            <div class="grid lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+                    <h3 class="text-lg font-semibold text-secondary-900 mb-4">${hasQuitDate ? 'Tanggal Berhenti' : 'Mulai Perjalanan'}</h3>
+                    ${hasQuitDate ? `
+                        <div class="text-center py-4">
+                            <div class="text-5xl mb-3">🎉</div>
+                            <div class="text-lg font-semibold text-secondary-900">Anda sudah ${getDaysSince(qd)} hari bebas rokok!</div>
+                            <div class="text-sm text-gray-500 mt-1">Sejak ${new Date(qd).toLocaleDateString('id-ID', { weekday:'long', year:'numeric', month:'long', day:'numeric' })}</div>
+                            <button onclick="resetQuitDate()" class="mt-4 text-sm text-red-500 hover:text-red-700">Atur ulang tanggal</button>
+                        </div>
+                    ` : `
+                        <div class="text-center py-4">
+                            <div class="text-5xl mb-3">🎯</div>
+                            <p class="text-gray-600 mb-4">Tentukan kapan Anda memutuskan untuk berhenti merokok</p>
+                            <form onsubmit="setQuitDate(event)" class="max-w-xs mx-auto space-y-3">
+                                <input type="date" id="quit-date-input" class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none transition" required>
+                                <button type="submit" class="btn-primary px-6 py-3 rounded-xl text-white font-semibold w-full">Mulai Hitung</button>
+                            </form>
+                        </div>
+                    `}
+                </div>
+                <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+                    <h3 class="text-lg font-semibold text-secondary-900 mb-4">Capaian Kesehatan</h3>
+                    <div id="jrn-milestones" class="space-y-3"><div class="text-center text-gray-500 py-4">Memuat...</div></div>
+                </div>
+            </div>
+        `);
+    }
+
+    function getDaysSince(dateStr) {
+        const start = new Date(dateStr);
+        const now = new Date();
+        return Math.floor((now - start) / (1000 * 60 * 60 * 24));
+    }
+
+    function setQuitDate(e) {
+        e.preventDefault();
+        const val = document.getElementById('quit-date-input').value;
+        if (val) {
+            localStorage.setItem('smokeguard_quit_date', val);
+            navigate('journey');
+        }
+    }
+
+    function resetQuitDate() {
+        if (confirm('Hapus tanggal berhenti?')) {
+            localStorage.removeItem('smokeguard_quit_date');
+            navigate('journey');
+        }
+    }
+
+    async function loadJourneyData() {
+        const qd = localStorage.getItem('smokeguard_quit_date');
+        if (!qd) return;
+
+        const days = getDaysSince(qd);
+        const sticksPerDay = parseInt(localStorage.getItem('smokeguard_sticks_per_day')) || 12;
+
+        // Fetch profile for cost data
+        let pricePerPack = 36000, sticksPerPack = 12;
+        try {
+            const p = await api('/profile');
+            const prof = p.data?.data || {};
+            pricePerPack = parseFloat(prof.cigarette_price_per_pack) || 36000;
+            sticksPerPack = parseInt(prof.cigarettes_per_pack) || 12;
+        } catch {}
+
+        const costPerStick = pricePerPack / sticksPerPack;
+        const sticksAvoided = days * sticksPerDay;
+        const moneySaved = sticksAvoided * costPerStick;
+
+        document.getElementById('jrn-free-time').textContent = days + ' hr';
+        document.getElementById('jrn-money-saved').textContent = 'Rp ' + Math.round(moneySaved).toLocaleString('id-ID');
+        document.getElementById('jrn-sticks-avoided').textContent = sticksAvoided.toLocaleString('id-ID');
+
+        // Health milestones
+        const milestones = [
+            { time: 0.02, label: '20 menit', desc: 'Tekanan darah dan denyut nadi mulai normal', done: days >= 0 },
+            { time: 8/24, label: '8 jam', desc: 'Kadar karbon monoksida dalam darah menurun 50%', done: days >= 0.34 },
+            { time: 1, label: '24 jam', desc: 'Risiko serangan jantung mulai menurun', done: days >= 1 },
+            { time: 2, label: '48 jam', desc: 'Indra perasa dan penciuman mulai membaik', done: days >= 2 },
+            { time: 3, label: '72 jam', desc: 'Saluran bronkial mulai rileks, napas lebih lega', done: days >= 3 },
+            { time: 7, label: '1 minggu', desc: 'Fungsi paru-paru meningkat, batuk berkurang', done: days >= 7 },
+            { time: 14, label: '2 minggu', desc: 'Sirkulasi darah meningkat drastis', done: days >= 14 },
+            { time: 30, label: '1 bulan', desc: 'Paru-paru mulai membersihkan tar dan lendir', done: days >= 30 },
+            { time: 90, label: '3 bulan', desc: 'Fungsi paru-paru membaik hingga 30%', done: days >= 90 },
+            { time: 365, label: '1 tahun', desc: 'Risiko penyakit jantung koroner turun 50%', done: days >= 365 },
+        ];
+
+        const nextMilestone = milestones.find(m => !m.done);
+        const progressPct = nextMilestone ? Math.round((days / nextMilestone.time) * 100) : 100;
+
+        document.getElementById('jrn-milestones').innerHTML = milestones.map(m => `
+            <div class="flex items-center gap-3 p-3 rounded-xl ${m.done ? 'bg-green-50' : 'bg-gray-50'}">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center ${m.done ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-400'}">${m.done ? '✓' : '○'}</div>
+                <div class="flex-1">
+                    <div class="text-sm font-medium ${m.done ? 'text-green-700' : 'text-gray-500'}">${m.label}</div>
+                    <div class="text-xs ${m.done ? 'text-green-600' : 'text-gray-400'}">${m.desc}</div>
+                </div>
+            </div>
+        `).join('') + (nextMilestone && !nextMilestone.done ? `
+            <div class="p-3 bg-amber-50 rounded-xl text-center">
+                <div class="text-xs text-amber-700 font-medium">Target berikutnya: ${nextMilestone.label}</div>
+                <div class="w-full bg-amber-200 rounded-full h-2 mt-2"><div class="bg-amber-500 rounded-full h-2" style="width:${Math.min(100, progressPct)}%"></div></div>
+                <div class="text-xs text-amber-600 mt-1">${days} / ${Math.round(nextMilestone.time)} hari</div>
+            </div>
+        ` : '<div class="p-3 bg-green-50 rounded-xl text-center text-green-700 font-semibold">🎉 Semua capaian tercapai!</div>');
     }
 
     // ============================================================
@@ -750,9 +1244,14 @@
                         <button onclick="toggleDetection()" id="detect-btn" class="w-full py-3 rounded-xl font-semibold text-sm bg-white text-secondary-900 hover:bg-gray-100">Mulai Deteksi</button>
                     </div>
                 </div>
-                <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-                    <h3 class="text-lg font-semibold text-secondary-900 mb-4">Riwayat Deteksi</h3>
-                    <div id="detections-list" class="text-center py-8 text-gray-500"><div class="text-4xl mb-2">📋</div><p class="text-sm">Belum ada data deteksi</p></div>
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-secondary-900">Riwayat Deteksi</h3>
+                        <span id="detect-count-badge" class="text-xs bg-red-50 text-red-600 px-3 py-1 rounded-full font-medium">${new Date().toLocaleDateString('id-ID', { day:'numeric', month:'short' })}</span>
+                    </div>
+                    <div id="detections-list" class="p-4 max-h-96 overflow-y-auto">
+                        <div class="text-center py-8 text-gray-500"><div class="text-4xl mb-2">📋</div><p class="text-sm">Memuat riwayat...</p></div>
+                    </div>
                 </div>
             </div>
         `);
@@ -816,6 +1315,102 @@
         }
         const ovCtx = overlay.getContext('2d');
 
+        let prevFrame = null;
+        let smokeConfidence = 0;
+        let detectionCount = 0;
+        let lastSaveTime = 0;
+        let lastState = null;
+
+        // Add state badge + confidence bar
+        const statusContainer = document.getElementById('cam-placeholder')?.parentElement;
+        if (statusContainer) {
+            const oldBar = document.getElementById('confidence-bar-wrap');
+            if (oldBar) oldBar.remove();
+            const barWrap = document.createElement('div');
+            barWrap.id = 'confidence-bar-wrap';
+            barWrap.className = 'px-4 pb-4';
+            barWrap.innerHTML = `
+                <div id="state-badge" class="flex items-center gap-2 mb-3">
+                    <span id="state-dot" class="w-3 h-3 rounded-full bg-green-500"></span>
+                    <span id="state-label" class="text-sm font-semibold text-green-400">AMAN</span>
+                </div>
+                <div class="flex items-center justify-between text-xs text-gray-400 mb-1">
+                    <span>Keyakinan</span>
+                    <span id="conf-pct">0%</span>
+                </div>
+                <div class="w-full h-2 bg-secondary-800 rounded-full overflow-hidden">
+                    <div id="conf-bar" class="h-full rounded-full transition-all duration-200" style="width:0%;background:#22C55E"></div>
+                </div>
+                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                    <span>Aman</span>
+                    <span>Waspada</span>
+                    <span>Merokok</span>
+                </div>
+            `;
+            statusContainer.after(barWrap);
+        }
+
+        function setState(state, score) {
+            const dot = document.getElementById('state-dot');
+            const label = document.getElementById('state-label');
+            if (!dot || !label) return;
+            if (state === 'MEROKOK') {
+                dot.className = 'w-3 h-3 rounded-full bg-red-500 animate-pulse';
+                label.className = 'text-sm font-bold text-red-400';
+                label.textContent = '🔴 MEROKOK';
+            } else if (state === 'WASPADA') {
+                dot.className = 'w-3 h-3 rounded-full bg-yellow-500';
+                label.className = 'text-sm font-semibold text-yellow-400';
+                label.textContent = ' WASPADA ' + Math.round(score * 100) + '%';
+            } else {
+                dot.className = 'w-3 h-3 rounded-full bg-green-500';
+                label.className = 'text-sm font-semibold text-green-400';
+                label.textContent = ' AMAN';
+            }
+        }
+
+        async function recordState(state, score, force) {
+            const now = Date.now();
+            // Save every 2s, or immediately on state change, or when forced
+            if (!force && now - lastSaveTime < 2000 && state === lastState) return;
+            lastSaveTime = now;
+            lastState = state;
+
+            const detectedObject = state === 'MEROKOK' ? 'rokok' : (state === 'WASPADA' ? 'waspada' : 'aman');
+            const confidence = state === 'AMAN' ? 0 : Math.round(score * 100);
+
+            const timestamp = new Date().toISOString();
+            const timeLabel = new Date().toLocaleTimeString('id-ID');
+
+            try {
+                await api('/detections', {
+                    method: 'POST',
+                    body: {
+                        detected_object: detectedObject,
+                        confidence: confidence,
+                        detected_at: timestamp,
+                    }
+                });
+            } catch {}
+
+            // Log to history panel
+            const list = document.getElementById('detections-list');
+            if (list) {
+                const icon = state === 'MEROKOK' ? '🚭' : (state === 'WASPADA' ? '⚠️' : '✅');
+                const bg = state === 'MEROKOK' ? 'bg-red-50' : (state === 'WASPADA' ? 'bg-amber-50' : 'bg-green-50');
+                const color = state === 'MEROKOK' ? 'text-red-600' : (state === 'WASPADA' ? 'text-amber-600' : 'text-green-600');
+                const label_text = state === 'MEROKOK' ? 'Merokok' : (state === 'WASPADA' ? 'Waspada' : 'Aman');
+                const item = document.createElement('div');
+                item.className = 'flex items-center gap-3 p-3 rounded-xl ' + bg + ' mb-1 slide-up';
+                item.innerHTML = '<span class="text-lg">' + icon + '</span><div class="flex-1"><div class="text-sm font-medium ' + color + '">' + label_text + '</div><div class="text-xs text-gray-400">' + timeLabel + (confidence > 0 ? ' | ' + confidence + '%' : '') + '</div></div>';
+                list.prepend(item);
+                const maxItems = 50;
+                while (list.children.length > maxItems) list.removeChild(list.lastChild);
+                const empty = list.querySelector('.text-center.py-8');
+                if (empty) empty.remove();
+            }
+        }
+
         detectInterval = setInterval(() => {
             if (!isDetecting || !video || video.readyState < 2) return;
 
@@ -823,91 +1418,238 @@
             const frameData = ctx.getImageData(0, 0, 640, 480);
             const pixels = frameData.data;
 
-            // Simple color detection: look for orange/red "cigarette tip" colors
-            // Cigarette tip: orange-red (R>200, G<150, B<100) area ~10-40px
-            let hotSpots = [];
-            let totalScore = 0;
-
-            for (let y = 0; y < 480; y += 4) {
-                for (let x = 0; x < 640; x += 4) {
-                    const i = (y * 640 + x) * 4;
-                    const r = pixels[i];
-                    const g = pixels[i+1];
-                    const b = pixels[i+2];
-
-                    // Cigarette tip color: bright orange/red
-                    if (r > 180 && g > 60 && g < 180 && b < 100 && r > g + 40) {
-                        hotSpots.push({ x, y, score: (r - g) / 255 });
-                        totalScore++;
-                    }
-                }
-            }
-
             ovCtx.clearRect(0, 0, 640, 480);
 
-            // Draw hot spots on overlay
-            if (hotSpots.length > 20) {
-                // Cluster hot spots to find cigarette-like objects
-                const clusters = [];
-                hotSpots.forEach(s => {
-                    let found = false;
-                    for (const c of clusters) {
-                        const dx = s.x - c.x, dy = s.y - c.y;
-                        if (dx*dx + dy*dy < 2500) {
-                            c.x = (c.x * c.count + s.x) / (c.count + 1);
-                            c.y = (c.y * c.count + s.y) / (c.count + 1);
-                            c.score = (c.score * c.count + s.score) / (c.count + 1);
-                            c.count++;
-                            c.pixelCount++;
-                            found = true;
-                            break;
+            // Draw ROI guide
+            ovCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+            ovCtx.lineWidth = 1;
+            ovCtx.setLineDash([4, 4]);
+            ovCtx.strokeRect(140, 200, 360, 200);
+            ovCtx.setLineDash([]);
+
+            // ----- MOTION DETECTION (frame differencing) -----
+            let motionPixels = 0;
+            if (prevFrame) {
+                for (let y = 200; y < 400; y += 3) {
+                    for (let x = 180; x < 460; x += 3) {
+                        const i = (y * 640 + x) * 4;
+                        const dr = Math.abs(pixels[i] - prevFrame[i]);
+                        const dg = Math.abs(pixels[i+1] - prevFrame[i+1]);
+                        const db = Math.abs(pixels[i+2] - prevFrame[i+2]);
+                        if (dr + dg + db > 50) motionPixels++;
+                    }
+                }
+            }
+            prevFrame = new Uint8Array(pixels);
+            const motionRatio = motionPixels / ((200 * 280) / 9);
+
+            // Draw motion heat
+            if (motionRatio > 0.05) {
+                ovCtx.fillStyle = 'rgba(255,255,100,0.08)';
+                ovCtx.fillRect(180, 200, 280, 200);
+            }
+
+            // ----- SKIN COLOR (hand near mouth) -----
+            let skinSpots = [];
+            for (let y = 190; y < 410; y += 3) {
+                for (let x = 160; x < 480; x += 3) {
+                    const i = (y * 640 + x) * 4;
+                    const r = pixels[i], g = pixels[i+1], b = pixels[i+2];
+                    if (r > 90 && g > 35 && b > 15 && r > g && r > b &&
+                        Math.max(r,g,b) - Math.min(r,g,b) > 12 &&
+                        Math.abs(r-g) > 12) {
+                        skinSpots.push({ x, y });
+                    }
+                }
+            }
+
+            // ----- CIGARETTE COLORS -----
+            let whiteSpots = [], redSpots = [];
+            for (let y = 180; y < 420; y += 3) {
+                for (let x = 140; x < 500; x += 3) {
+                    const i = (y * 640 + x) * 4;
+                    const r = pixels[i], g = pixels[i+1], b = pixels[i+2];
+                    if (r > 160 && g > 140 && b > 110 && r < 250 &&
+                        Math.abs(r-g) < 45 && Math.abs(g-b) < 45) {
+                        whiteSpots.push({ x, y });
+                    }
+                    if (r > 180 && g > 40 && g < 190 && b < 130 && r > g + 25) {
+                        redSpots.push({ x, y });
+                    }
+                }
+            }
+
+            // Cluster helper
+            function cluster(pts, rad) {
+                const cs = [];
+                pts.forEach(p => {
+                    let f = false;
+                    for (const c of cs) {
+                        if ((p.x-c.x)*(p.x-c.x)+(p.y-c.y)*(p.y-c.y) < rad*rad) {
+                            c.x=(c.x*c.c+p.x)/(c.c+1); c.y=(c.y*c.c+p.y)/(c.c+1); c.c++;
+                            f=true; break;
                         }
                     }
-                    if (!found) {
-                        clusters.push({ x: s.x, y: s.y, score: s.score, count: 1, pixelCount: 1 });
-                    }
+                    if (!f) cs.push({x:p.x,y:p.y,c:1});
                 });
+                return cs;
+            }
 
-                // Find significant clusters
-                const significant = clusters.filter(c => c.pixelCount > 8 && c.score > 0.3);
-                if (significant.length > 0) {
-                    // Draw detection boxes
-                    significant.forEach(c => {
-                        const boxSize = 30 + c.pixelCount * 2;
-                        ovCtx.strokeStyle = '#00FF00';
-                        ovCtx.lineWidth = 2;
-                        ovCtx.strokeRect(c.x - boxSize/2, c.y - boxSize/2, boxSize, boxSize);
-                        ovCtx.fillStyle = 'rgba(0,255,0,0.2)';
-                        ovCtx.fillRect(c.x - boxSize/2, c.y - boxSize/2, boxSize, boxSize);
-                        ovCtx.fillStyle = '#00FF00';
-                        ovCtx.font = '12px monospace';
-                        ovCtx.fillText('rokok? ' + Math.round(c.score * 100) + '%', c.x - boxSize/2, c.y - boxSize/2 - 5);
-                    });
+            const skinCluster = cluster(skinSpots, 35).filter(c => c.c > 3);
+            const whiteCluster = cluster(whiteSpots, 35).filter(c => c.c > 2);
+            const redCluster = cluster(redSpots, 25).filter(c => c.c > 2);
 
-                    detectionCount++;
-                    const avgScore = significant.reduce((s, c) => s + c.score, 0) / significant.length;
-                    if (detectionCount > 10 && avgScore > 0.5) {
-                        showWarning();
-                        detectionCount = 0;
+            const inROI = (c) => c.x > 190 && c.x < 450 && c.y > 230 && c.y < 390;
+            const skinROI = skinCluster.filter(inROI);
+            const whiteROI = whiteCluster.filter(inROI);
+            const redROI = redCluster.filter(inROI);
+
+            // Draw skin
+            skinROI.forEach(c => {
+                ovCtx.strokeStyle = 'rgba(255,200,150,0.35)';
+                ovCtx.lineWidth = 1;
+                ovCtx.strokeRect(c.x-10, c.y-10, 20, 20);
+            });
+            // Draw white
+            whiteROI.forEach(c => {
+                ovCtx.strokeStyle = 'rgba(200,200,200,0.4)';
+                ovCtx.lineWidth = 1;
+                ovCtx.strokeRect(c.x-10, c.y-4, 20, 8);
+            });
+            // Draw red
+            redROI.forEach(c => {
+                ovCtx.beginPath();
+                ovCtx.arc(c.x, c.y, 6, 0, Math.PI * 2);
+                ovCtx.fillStyle = 'rgba(255,80,0,0.35)';
+                ovCtx.fill();
+                ovCtx.strokeStyle = 'rgba(255,50,0,0.5)';
+                ovCtx.lineWidth = 1;
+                ovCtx.stroke();
+            });
+
+            // ----- COMPREHENSIVE SCORING -----
+            const s = skinROI.length;
+            const w = whiteROI.length;
+            const r = redROI.length;
+
+            let score = 0;
+            let phase = 'Memantau...';
+
+            // Primary: white + red together (cigarette)
+            let hasCig = false;
+            if (w >= 1 && r >= 1) {
+                for (const wc of whiteROI) {
+                    for (const rc of redROI) {
+                        if ((wc.x-rc.x)*(wc.x-rc.x)+(wc.y-rc.y)*(wc.y-rc.y) < 2500) {
+                            hasCig = true; break;
+                        }
                     }
-                } else {
-                    detectionCount = Math.max(0, detectionCount - 1);
+                    if (hasCig) break;
                 }
-            } else {
-                detectionCount = Math.max(0, detectionCount - 1);
             }
 
-            // Update status
-            const st = document.getElementById('cam-status');
-            if (st) {
-                if (hotSpots.length > 0) {
-                    st.textContent = 'Menganalisis... (' + hotSpots.length + ' titik)';
-                    st.className = 'text-yellow-400 font-semibold';
-                } else {
-                    st.textContent = 'Tidak terdeteksi';
-                    st.className = 'text-green-400';
+            if (hasCig) {
+                // Cigarette detected clearly
+                score = 0.6 + Math.min(0.35, (w + r) * 0.04 + (s > 0 ? 0.1 : 0));
+                phase = 'Rokok';
+            } else if (w >= 2 && s >= 1 && motionRatio > 0.08) {
+                // Hand holding white object near mouth
+                score = 0.5;
+                phase = 'Memegang objek';
+            } else if (s >= 2 && motionRatio > 0.12) {
+                // Hand near mouth with motion
+                score = 0.35;
+                phase = 'Tangan ke mulut';
+            } else if (w >= 2) {
+                score = 0.25;
+                phase = 'Benda putih';
+            } else if (r >= 2) {
+                score = 0.2;
+                phase = 'Titik merah';
+            } else if (motionRatio > 0.15 && s >= 1) {
+                score = 0.15;
+                phase = 'Gerakan tangan';
+            } else if (motionRatio > 0.2) {
+                score = 0.1;
+                phase = 'Gerakan';
+            }
+
+            score = Math.min(1, score);
+
+            // Determine state
+            let state;
+            if (score >= 0.5 || (hasCig && score >= 0.6)) state = 'MEROKOK';
+            else if (score >= 0.2) state = 'WASPADA';
+            else state = 'AMAN';
+
+            // Update state badge
+            setState(state, score);
+
+            // ----- DRAW BOUNDING BOX -----
+            if (score > 0.15) {
+                const allPts = [...skinROI, ...whiteROI, ...redROI];
+                if (allPts.length > 0) {
+                    const ax = allPts.reduce((s,p) => s + p.x, 0) / allPts.length;
+                    const ay = allPts.reduce((s,p) => s + p.y, 0) / allPts.length;
+                    const bs = 45 + allPts.length * 4;
+
+                    const boxColor = state === 'MEROKOK' ? '#EF4444' : (state === 'WASPADA' ? '#F59E0B' : '#22C55E');
+                    const boxLabel = state === 'MEROKOK' ? '🔴 ' + phase + ' ' + Math.round(score*100) + '%'
+                        : state === 'WASPADA' ? ' ' + phase + ' ' + Math.round(score*100) + '%'
+                        : phase;
+
+                    ovCtx.strokeStyle = boxColor;
+                    ovCtx.lineWidth = 2;
+                    ovCtx.strokeRect(ax - bs/2, ay - bs/2, bs, bs);
+                    ovCtx.fillStyle = boxColor;
+                    ovCtx.font = 'bold 12px monospace';
+                    ovCtx.fillText(boxLabel, ax - bs/2, ay - bs/2 - 6);
+
+                    if (state === 'MEROKOK') {
+                        ovCtx.shadowColor = '#EF4444';
+                        ovCtx.shadowBlur = 20;
+                        ovCtx.strokeRect(ax - bs/2, ay - bs/2, bs, bs);
+                        ovCtx.shadowBlur = 0;
+                    }
                 }
             }
+
+            // ----- CONFIDENCE -----
+            const st = document.getElementById('cam-status');
+            if (state === 'MEROKOK') {
+                smokeConfidence = Math.min(5, smokeConfidence + 0.12);
+                detectionCount++;
+                if (st) { st.textContent = phase + ' (' + Math.round(score*100) + '%)'; st.className = 'text-red-400 font-bold animate-pulse'; }
+            } else if (state === 'WASPADA') {
+                smokeConfidence = Math.max(0, smokeConfidence + 0.02);
+                detectionCount = Math.max(0, detectionCount - 1);
+                if (st) { st.textContent = phase + ' (' + Math.round(score*100) + '%)'; st.className = 'text-yellow-400 font-semibold'; }
+            } else {
+                smokeConfidence = Math.max(0, smokeConfidence - 0.15);
+                detectionCount = Math.max(0, detectionCount - 2);
+                if (st) { st.textContent = 'Aman'; st.className = 'text-green-400'; }
+            }
+
+            // Confidence bar
+            const confBar = document.getElementById('conf-bar');
+            const confPct = document.getElementById('conf-pct');
+            if (confBar) {
+                const pct = Math.min(100, Math.round(smokeConfidence * 20));
+                confBar.style.width = pct + '%';
+                confBar.style.background = pct > 70 ? '#EF4444' : (pct > 40 ? '#F59E0B' : '#22C55E');
+                if (confPct) confPct.textContent = pct + '%';
+            }
+
+            // Save this frame result to history (every 2s or on state change)
+            recordState(state, score);
+
+            // Save and alert on MEROKOK
+            if (state === 'MEROKOK' && smokeConfidence >= 3.5 && detectionCount >= 4) {
+                showWarning();
+                smokeConfidence = 0;
+                recordState('MEROKOK', score, true);
+            }
+
         }, 500);
     }
 

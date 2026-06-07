@@ -32,6 +32,9 @@ class ProfileController extends Controller
             'smoking_start_year' => ['nullable', 'integer', 'min:1900', 'max:' . date('Y')],
             'cigarettes_per_day' => ['nullable', 'integer', 'min:0'],
             'health_goal' => ['nullable', 'string', 'max:1000'],
+            'cigarette_price_per_pack' => ['nullable', 'numeric', 'min:0'],
+            'cigarettes_per_pack' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'monthly_budget' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         $profile = $request->user()->profile()->updateOrCreate(
