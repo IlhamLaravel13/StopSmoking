@@ -25,3 +25,9 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+composer_err.txt
+composer_out.txt
+npm_err.txt
+npm_out.txt
+*.code-workspace
+/test_view.php
